@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#0a6b5e" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1412" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Meus Gastos">
+<title>Meus Gastos</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="stylesheet" href="./app.css">
+<script src="./logic.js" defer></script>
+<script src="./cofre.js" defer></script>
+<script src="./app.js" defer></script>
+</head>
+<body>
+<noscript><p class="noscript">Este app precisa do JavaScript ligado.</p></noscript>
+
+<!-- Instalar na tela de início (só aparece no Safari, antes do cadastro) -->
+<section class="tela" id="telaInstalar" hidden>
+  <div class="solo">
+    <img class="logo" src="./icon-192.png" alt="" width="72" height="72">
+    <h1>Primeiro, instale o app</h1>
+    <p class="lead">Assim ele abre como app, em tela cheia, e seus dados ficam guardados nele.</p>
+    <ol class="passos">
+      <li>Toque no botão <b>Compartilhar</b> do Safari (o quadrado com a seta para cima).</li>
+      <li>Role e toque em <b>Adicionar à Tela de Início</b>.</li>
+      <li>Toque em <b>Adicionar</b>. Depois abra o app <b>Meus Gastos</b> pela tela de início e crie sua conta lá.</li>
+    </ol>
+    <p class="small">Importante: crie a conta pelo app instalado. O que for feito aqui no Safari fica separado do app.</p>
+    <button type="button" class="linkbtn" data-act="pularInstalar">Continuar no navegador mesmo</button>
+  </div>
+</section>
+
+<!-- Boas-vindas -->
+<section class="tela" id="telaBoas" hidden>
+  <div class="solo">
+    <img class="logo" src="./icon-192.png" alt="" width="72" height="72">
+    <h1>Meus Gastos</h1>
+    <p class="lead">Veja para onde vai o seu dinheiro e quanto vai sobrar no fim do mês.</p>
+    <ul class="vantagens">
+      <li><b>Só no seu celular.</b> Nada vai para servidor nenhum.</li>
+      <li><b>Trancado com a sua senha.</b> Criptografia forte, a mesma usada por bancos.</li>
+      <li><b>Os gastos entram sozinhos</b> pelo seu Gmail, com os avisos dos seus bancos.</li>
+    </ul>
+    <button type="button" class="addbtn" data-act="irCadastro">Criar minha conta</button>
+    <button type="button" class="linkbtn" data-act="irRestaurar">Já tenho um backup</button>
+  </div>
+</section>
+
+<!-- Cadastro em 4 passos -->
+<section class="tela" id="telaCadastro" hidden>
+  <form class="solo" id="cadForm" novalidate autocomplete="on">
+    <div class="progresso"><span id="cadPasso">Passo 1 de 4</span><div class="bar"><i id="cadBarra"></i></div></div>
+
+    <fieldset class="passo" data-passo="1">
+      <legend><h1>Quem é você?</h1></legend>
+      <div class="field">
+        <label for="cNomeU">Seu nome</label>
+        <input id="cNomeU" name="name" autocomplete="name" autocapitalize="words" maxlength="60" placeholder="Ex.: Pedro Campos">
+      </div>
+      <div class="field">
+        <label for="cEmail">Seu Gmail</label>
+        <input id="cEmail" name="email" type="email" autocomplete="username" inputmode="email" autocapitalize="off" spellcheck="false" maxlength="120" placeholder="voce@gmail.com">
+        <span class="small">É onde vão chegar os avisos dos seus bancos.</span>
+      </div>
+    </fieldset>
+
+    <fieldset class="passo" data-passo="2" hidden>
+      <legend><h1>Quais bancos você usa?</h1></legend>
+      <p class="small">Toque em todos que você usa. Dá para mudar depois.</p>
+      <div class="bancos" id="cBancos" role="group" aria-label="Seus bancos"></div>
+      <div class="field">
+        <label for="cOutroBanco">Outro banco (opcional)</label>
+        <input id="cOutroBanco" autocomplete="off" maxlength="40" placeholder="Nome do banco">
+      </div>
+    </fieldset>
+
+    <fieldset class="passo" data-passo="3" hidden>
+      <legend><h1>Seu dinheiro</h1></legend>
+      <div class="two">
+        <div class="field"><label for="cRenda">Salário fixo do mês</label><input id="cRenda" inputmode="decimal" autocomplete="off" placeholder="0,00"></div>
+        <div class="field"><label for="cDia">Dia que cai</label><input id="cDia" inputmode="numeric" autocomplete="off" maxlength="2" placeholder="5"></div>
+      </div>
+      <div class="field"><label for="cPagador">Quem te paga (nome que aparece no Pix, opcional)</label><input id="cPagador" autocomplete="off" maxlength="60" placeholder="Ex.: nome da empresa"></div>
+      <div class="field"><label for="cSaldo">Quanto você tem hoje, somando todos os bancos</label><input id="cSaldo" inputmode="decimal" autocomplete="off" placeholder="0,00"></div>
+      <p class="small">Pode deixar em branco o que não souber. A partir desse saldo o app calcula quanto está sobrando.</p>
+    </fieldset>
+
+    <fieldset class="passo" data-passo="4" hidden>
+      <legend><h1>Crie sua senha</h1></legend>
+      <p class="small">Ela tranca todos os seus dados. O iPhone pode guardar a senha e preencher com o Face ID.</p>
+      <div class="field">
+        <label for="cSenha">Senha</label>
+        <div class="senhabox"><input id="cSenha" type="password" autocomplete="new-password" autocapitalize="off" spellcheck="false" maxlength="128"><button type="button" class="olho" data-act="verSenha" data-alvo="cSenha" aria-label="Mostrar senha">Ver</button></div>
+      </div>
+      <ul class="regras" id="cRegras" aria-live="polite">
+        <li data-r="tam">Pelo menos 8 caracteres</li>
+        <li data-r="letra">Pelo menos uma letra</li>
+        <li data-r="num">Pelo menos um número</li>
+        <li data-r="comum">Não pode ser uma senha comum</li>
+      </ul>
+      <div class="field">
+        <label for="cSenha2">Repita a senha</label>
+        <input id="cSenha2" type="password" autocomplete="new-password" autocapitalize="off" spellcheck="false" maxlength="128">
+      </div>
+      <label class="check" for="cEntendi"><input type="checkbox" id="cEntendi"><span>Entendi: se eu esquecer a senha, ninguém consegue abrir meus dados (só com um backup e a senha dele).</span></label>
+    </fieldset>
+
+    <div class="err" id="cadErr" role="alert"></div>
+    <div class="actions spread">
+      <button type="button" class="btn" id="cadVoltar">Voltar</button>
+      <button type="submit" class="btn primary big" id="cadSeguir">Continuar</button>
+    </div>
+  </form>
+</section>
+
+<!-- Entrar -->
+<section class="tela" id="telaEntrar" hidden>
+  <form class="solo" id="entrarForm" novalidate>
+    <img class="logo" src="./icon-192.png" alt="" width="72" height="72">
+    <h1>Meus Gastos</h1>
+    <p class="lead" id="entrarQuem">Digite sua senha para abrir.</p>
+    <input class="sr" id="eUser" type="email" autocomplete="username" tabindex="-1" aria-hidden="true" readonly>
+    <div class="field">
+      <label for="eSenha">Senha</label>
+      <div class="senhabox"><input id="eSenha" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" maxlength="128"><button type="button" class="olho" data-act="verSenha" data-alvo="eSenha" aria-label="Mostrar senha">Ver</button></div>
+    </div>
+    <div class="err" id="entrarErr" role="alert"></div>
+    <button type="submit" class="addbtn" id="entrarBtn">Entrar</button>
+    <button type="button" class="linkbtn" data-act="esqueci">Esqueci a senha</button>
+    <div class="card esqueci" id="esqueciBox" hidden>
+      <p>Por segurança, não existe "recuperar senha": os dados só abrem com ela.</p>
+      <p>Se você fez um backup, pode voltar com ele (usando a senha que tinha quando fez o backup). Se não, o jeito é apagar tudo e começar de novo.</p>
+      <div class="actions spread">
+        <button type="button" class="btn" data-act="irRestaurar">Voltar um backup</button>
+        <button type="button" class="btn danger" data-act="irApagar">Apagar tudo</button>
+      </div>
+    </div>
+  </form>
+</section>
+
+<!-- Restaurar backup -->
+<section class="tela" id="telaRestaurar" hidden>
+  <form class="solo" id="restForm" novalidate>
+    <h1>Voltar um backup</h1>
+    <p class="lead">Escolha o arquivo de backup e digite a senha que você usava quando fez esse backup.</p>
+    <div class="field"><label for="rArquivo">Arquivo do backup</label><input id="rArquivo" type="file" accept=".json,application/json,text/plain"></div>
+    <div class="field"><label for="rSenha">Senha do backup</label><input id="rSenha" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" maxlength="128"></div>
+    <p class="warn" id="rAviso" hidden>Isso vai trocar tudo o que está neste aparelho pelo que está no backup.</p>
+    <div class="err" id="restErr" role="alert"></div>
+    <div class="actions spread">
+      <button type="button" class="btn" data-act="voltarInicio">Voltar</button>
+      <button type="submit" class="btn primary big" id="restBtn">Voltar backup</button>
+    </div>
+  </form>
+</section>
+
+<!-- Apagar tudo -->
+<section class="tela" id="telaApagar" hidden>
+  <form class="solo" id="apagarForm" novalidate>
+    <h1>Apagar tudo</h1>
+    <p class="lead">Isso apaga sua conta e todos os gastos deste aparelho. Não tem volta.</p>
+    <div class="field"><label for="aConf">Para confirmar, escreva APAGAR</label><input id="aConf" autocomplete="off" autocapitalize="characters" spellcheck="false"></div>
+    <div class="err" id="apagarErr" role="alert"></div>
+    <div class="actions spread">
+      <button type="button" class="btn" data-act="voltarInicio">Cancelar</button>
+      <button type="submit" class="btn danger big">Apagar tudo</button>
+    </div>
+  </form>
+</section>
+
+<!-- O app -->
+<main class="tela wrap" id="telaApp" hidden>
+  <header class="top">
+    <h1 id="ola">Olá</h1>
+    <div class="topbtns">
+      <button type="button" class="ic" data-act="ocultar" id="btnOcultar" aria-pressed="false" aria-label="Esconder valores">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+      </button>
+      <button type="button" class="ic" data-act="trancar" aria-label="Trancar o app">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+      </button>
+    </div>
+  </header>
+  <nav class="monthnav" aria-label="Escolher mês">
+    <button type="button" id="prevMes" aria-label="Mês anterior">‹</button>
+    <span id="mesLabel" aria-live="polite">—</span>
+    <button type="button" id="nextMes" aria-label="Próximo mês">›</button>
+  </nav>
+
+  <div class="card dica" id="dicaInstalar" hidden>
+    <p><b>Dica:</b> instale o app. No Safari, toque em <b>Compartilhar</b> e depois em <b>Adicionar à Tela de Início</b>.</p>
+    <button type="button" class="linkbtn" data-act="fecharDica">Fechar</button>
+  </div>
+  <div class="note" id="saveNote" hidden></div>
+
+  <section class="card ask" id="ask" hidden aria-live="polite">
+    <div class="ask-top"><h2>O que foi esse gasto?</h2><span class="ask-count" id="askCount"></span></div>
+    <div class="ask-info"><span class="who" id="askWho"></span><span class="amt num" id="askAmt"></span><span class="det" id="askDet"></span></div>
+    <div class="field"><label for="askNome">Dê um nome para ele (opcional)</label><input id="askNome" autocomplete="off" maxlength="60" placeholder="Ex.: lanche, presente, conserto"></div>
+    <div class="askchips" id="askChips" role="group" aria-label="Escolher categoria"></div>
+    <div class="outra" id="askOutra" hidden><input id="askOutraNome" autocomplete="off" maxlength="30" placeholder="Nome da nova categoria" aria-label="Nome da nova categoria"><button type="button" class="btn primary" data-act="askOutraOk">Usar</button></div>
+    <div class="askrow">
+      <label class="check" for="askLembrar" id="askLembrarBox"><input type="checkbox" id="askLembrar" checked><span id="askLembrarTxt"></span></label>
+      <button type="button" class="linkbtn" data-act="askPular">Pular por enquanto</button>
+    </div>
+  </section>
+
+  <section class="card pay" id="pay" hidden aria-live="polite"></section>
+  <section class="card hero" id="hero" aria-live="polite"></section>
+
+  <section>
+    <button type="button" class="addbtn" id="openAdd" data-act="abrirAdd">+ Adicionar</button>
+    <form class="card add" id="addForm" hidden novalidate>
+      <div class="segctl" role="radiogroup" aria-label="Tipo">
+        <button type="button" role="radio" aria-checked="true" data-act="tipoAdd" data-tipo="gasto" id="tipoGasto">Gasto</button>
+        <button type="button" role="radio" aria-checked="false" data-act="tipoAdd" data-tipo="entrada" id="tipoEntrada">Entrada</button>
+      </div>
+      <div class="two">
+        <div class="field"><label for="fValor">Valor (R$)</label><input id="fValor" inputmode="decimal" autocomplete="off" placeholder="0,00"></div>
+        <div class="field"><label for="fData">Data</label><input id="fData" type="date"></div>
+      </div>
+      <div class="field"><label for="fDesc" id="fDescLbl">O que foi</label><input id="fDesc" autocomplete="off" maxlength="60" placeholder="Ex.: mercado, lanche, farmácia"></div>
+      <div class="field" id="fCatBox"><label for="fCat">Categoria</label><select id="fCat"></select></div>
+      <div class="field" id="fBancoBox"><label for="fBanco">Banco (opcional)</label><select id="fBanco"></select></div>
+      <div class="warn" id="addWarn"></div>
+      <div class="err" id="addErr" role="alert"></div>
+      <div class="actions">
+        <button type="button" class="btn" data-act="fecharAdd">Cancelar</button>
+        <button type="submit" class="btn primary" id="saveAdd">Salvar</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="card" id="listCard">
+    <div class="segctl small" role="tablist" aria-label="Lista">
+      <button type="button" role="tab" aria-selected="true" data-act="aba" data-aba="gastos" id="abaGastos">Gastos</button>
+      <button type="button" role="tab" aria-selected="false" data-act="aba" data-aba="entradas" id="abaEntradas">Entradas</button>
+    </div>
+    <div class="listhead"><h2 id="listTitle">Gastos do mês</h2><button type="button" class="btn" id="verTodos" data-act="limpaFiltro" hidden>Ver todos</button></div>
+    <p class="listsum num" id="listSum" hidden></p>
+    <div class="places num" id="places" hidden></div>
+    <div class="list" id="list"></div>
+    <button type="button" class="btn more" id="maisItens" data-act="mais" hidden>Mostrar todos</button>
+  </section>
+
+  <div class="card sync" id="sync"></div>
+
+  <section class="card" id="impCard">
+    <div class="listhead"><h2>Importar extrato</h2></div>
+    <p class="small">Baixe o extrato do seu banco em <b>OFX</b> ou <b>CSV</b> (no app do banco) e escolha o arquivo aqui. O que já estiver no app não entra de novo.</p>
+    <input id="impArquivo" type="file" accept=".ofx,.OFX,.csv,.CSV,.txt,text/csv,application/x-ofx">
+    <div id="impPrev" hidden></div>
+    <div class="err" id="impErr" role="alert"></div>
+  </section>
+
+  <details class="card cfg" id="cfgEmail">
+    <summary>Gastos pelo e-mail</summary>
+    <div class="cfgbody" id="emailBody"></div>
+  </details>
+
+  <details class="card cfg" id="cfg">
+    <summary>Salário, saldo e contas fixas</summary>
+    <div class="cfgbody">
+      <form class="contaform c3" id="rendaForm" novalidate>
+        <div class="field"><label for="fRenda">Salário fixo</label><input id="fRenda" inputmode="decimal" autocomplete="off" placeholder="0,00"></div>
+        <div class="field"><label for="fDiaPag">Dia que cai</label><input id="fDiaPag" inputmode="numeric" autocomplete="off" maxlength="2" placeholder="5"></div>
+        <div class="field full"><label for="fPagador">Quem te paga (nome no Pix)</label><input id="fPagador" autocomplete="off" maxlength="60" placeholder="Opcional"></div>
+        <p class="small full">O que cair desse Pix acima do salário fixo aparece como bonificação.</p>
+        <div class="actions full"><button type="submit" class="btn primary">Salvar salário</button></div>
+      </form>
+      <form class="contaform c2" id="saldoForm" novalidate>
+        <div class="field"><label for="fSaldo">Quanto tem agora (todos os bancos)</label><input id="fSaldo" inputmode="decimal" autocomplete="off" placeholder="0,00"></div>
+        <div class="field"><label for="fSaldoData">Em que dia</label><input id="fSaldoData" type="date"></div>
+        <p class="small full">Atualize quando quiser acertar com o saldo real dos bancos. O app conta o que entrar e sair depois disso.</p>
+        <div class="actions full"><button type="submit" class="btn primary">Atualizar saldo</button></div>
+      </form>
+      <div>
+        <h2>Contas fixas</h2>
+        <p class="small">Aluguel, luz, internet, celular… Entram todo mês no quanto vai sobrar.</p>
+        <div class="contas" id="contas"></div>
+        <form class="contaform c3" id="contaForm" novalidate>
+          <div class="field full"><label for="cfNome">Conta</label><input id="cfNome" autocomplete="off" maxlength="40" placeholder="Ex.: Aluguel"></div>
+          <div class="field"><label for="cfValor">Valor (R$)</label><input id="cfValor" inputmode="decimal" autocomplete="off" placeholder="0,00"></div>
+          <div class="field"><label for="cfDia">Vence dia</label><input id="cfDia" inputmode="numeric" autocomplete="off" maxlength="2" placeholder="10"></div>
+          <div class="actions full"><button type="submit" class="btn primary">Adicionar conta</button></div>
+        </form>
+      </div>
+      <div>
+        <h2>Categorias fora da conta</h2>
+        <p class="small">O que estiver marcado não entra no círculo nem no quanto vai sobrar.</p>
+        <div class="forachips" id="foraChips"></div>
+      </div>
+      <div>
+        <h2>Lembretes de categoria</h2>
+        <p class="small">Lugares que o app já sabe classificar sozinho.</p>
+        <div class="contas" id="regras"></div>
+      </div>
+      <div class="err" id="cfgErr" role="alert"></div>
+    </div>
+  </details>
+
+  <details class="card cfg" id="cfgPerfil">
+    <summary>Meu perfil e bancos</summary>
+    <form class="cfgbody" id="perfilForm" novalidate>
+      <div class="field"><label for="pNome">Nome</label><input id="pNome" autocomplete="name" maxlength="60"></div>
+      <div class="field"><label for="pEmail">Gmail</label><input id="pEmail" type="email" autocomplete="email" maxlength="120" autocapitalize="off" spellcheck="false"></div>
+      <div><span class="lbl">Bancos</span><div class="bancos" id="pBancos" role="group" aria-label="Seus bancos"></div></div>
+      <div class="field"><label for="pOutroBanco">Outro banco</label><input id="pOutroBanco" autocomplete="off" maxlength="40" placeholder="Nome do banco"></div>
+      <div class="err" id="perfilErr" role="alert"></div>
+      <div class="actions"><button type="submit" class="btn primary">Salvar perfil</button></div>
+    </form>
+  </details>
+
+  <details class="card cfg" id="cfgSeg">
+    <summary>Segurança e backup</summary>
+    <div class="cfgbody">
+      <div class="field">
+        <label for="sTrancar">Trancar sozinho depois de</label>
+        <select id="sTrancar">
+          <option value="0">Sair do app</option>
+          <option value="1">1 minuto parado</option>
+          <option value="5">5 minutos parado</option>
+          <option value="15">15 minutos parado</option>
+        </select>
+      </div>
+      <div>
+        <h2>Backup</h2>
+        <p class="small" id="bkInfo">Guarde uma cópia trancada com a sua senha (no iCloud Drive ou mande para você). Se trocar de celular, é com ela que você volta tudo.</p>
+        <div class="actions start">
+          <button type="button" class="btn primary" data-act="backup">Fazer backup</button>
+          <button type="button" class="btn" data-act="irRestaurarApp">Voltar um backup</button>
+        </div>
+        <div class="err" id="bkErr" role="alert"></div>
+      </div>
+      <form class="cfgbody tight" id="senhaForm" novalidate>
+        <h2>Trocar a senha</h2>
+        <input class="sr" id="tUser" type="email" autocomplete="username" tabindex="-1" aria-hidden="true" readonly>
+        <div class="field"><label for="tAtual">Senha atual</label><input id="tAtual" type="password" autocomplete="current-password" maxlength="128"></div>
+        <div class="field"><label for="tNova">Nova senha</label><input id="tNova" type="password" autocomplete="new-password" maxlength="128"></div>
+        <div class="field"><label for="tNova2">Repita a nova senha</label><input id="tNova2" type="password" autocomplete="new-password" maxlength="128"></div>
+        <div class="err" id="senhaErr" role="alert"></div>
+        <div class="actions"><button type="submit" class="btn primary">Trocar senha</button></div>
+      </form>
+      <div>
+        <h2>Apagar tudo</h2>
+        <p class="small">Apaga a conta e todos os dados deste aparelho.</p>
+        <button type="button" class="btn danger" data-act="irApagar">Apagar tudo</button>
+      </div>
+    </div>
+  </details>
+
+  <p class="foot">Seus dados ficam só neste aparelho, criptografados com a sua senha. <span id="versao"></span></p>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>
