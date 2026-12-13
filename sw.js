@@ -1,6 +1,6 @@
 /* Guarda o app no aparelho para abrir rápido e sem internet. Não guarda nenhum dado seu. */
-var CACHE = "meus-gastos-v1.0.0";
-var ARQUIVOS = ["./", "./index.html", "./app.css", "./logic.js", "./cofre.js", "./app.js", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
+var CACHE = "meus-gastos-v1.3.0";
+var ARQUIVOS = ["./", "./index.html", "./app.css", "./logic.js", "./manifest.webmanifest", "./icon-192.png"];
 
 self.addEventListener("install", function(e){
   e.waitUntil(caches.open(CACHE).then(function(c){ return c.addAll(ARQUIVOS); }).then(function(){ return self.skipWaiting(); }));

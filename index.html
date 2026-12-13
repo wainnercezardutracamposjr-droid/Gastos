@@ -18,8 +18,8 @@
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <link rel="stylesheet" href="./app.css">
 <script src="./logic.js" defer></script>
-<script src="./cofre.js" defer></script>
-<script src="./app.js" defer></script>
+<script src="./cofre-v1.3.0.js" defer></script>
+<script src="./app-v1.3.0.js" defer></script>
 </head>
 <body>
 <noscript><p class="noscript">Este app precisa do JavaScript ligado.</p></noscript>
@@ -136,6 +136,7 @@
     </div>
     <div class="err" id="entrarErr" role="alert"></div>
     <button type="submit" class="addbtn" id="entrarBtn">Entrar</button>
+    <button type="button" class="btn big" id="entrarBio" data-act="entrarBio" hidden>Entrar com a digital</button>
     <button type="button" class="linkbtn" data-act="esqueci">Esqueci a senha</button>
     <div class="card esqueci" id="esqueciBox" hidden>
       <p>Por segurança, não existe "recuperar senha": os dados só abrem com ela.</p>
@@ -332,6 +333,16 @@
           <option value="5">5 minutos parado</option>
           <option value="15">15 minutos parado</option>
         </select>
+      </div>
+      <div id="bioBox">
+        <h2>Digital ou Face ID</h2>
+        <p class="small" id="bioInfo">Abra o app com a digital em vez de digitar a senha. A senha continua valendo.</p>
+        <div class="field" id="bioSenhaBox" hidden><label for="bioSenha">Digite sua senha para ligar</label><input id="bioSenha" type="password" autocomplete="current-password" maxlength="128"></div>
+        <div class="actions start">
+          <button type="button" class="btn primary" data-act="bioLigar" id="bioLigar">Ligar a digital</button>
+          <button type="button" class="btn" data-act="bioDesligar" id="bioDesligar" hidden>Desligar a digital</button>
+        </div>
+        <div class="err" id="bioErr" role="alert"></div>
       </div>
       <div>
         <h2>Backup</h2>
