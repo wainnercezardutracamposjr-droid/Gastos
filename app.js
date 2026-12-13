@@ -1,7 +1,7 @@
 /* Meus Gastos — app (tela, cadastro, cofre, e-mail e contas). */
 (function(){
   "use strict";
-  var VERSAO = "1.0.0";
+  var VERSAO = "1.1.0";
   var L = window.LOGIC, C = window.Cofre;
   var TZ = "America/Sao_Paulo";
   var ENTRE = "Entre minhas contas", A_DEFINIR = "A definir";
@@ -81,6 +81,7 @@
 
   function boot(){
     $("versao").textContent = "Versão " + VERSAO + ".";
+    camposParcelas();
     if (!window.crypto || !crypto.subtle || !window.indexedDB){
       document.body.innerHTML = '<p class="noscript">Este navegador não tem a proteção que o app precisa. Abra no Safari atualizado.</p>';
       return;
@@ -384,7 +385,23 @@
   function fixasAVencer(m){
     if (m !== mesHoje()) return 0;
     var hoje = Number(hojeSP().slice(8, 10));
-    return r2((S.d.cfg.contas || []).filter(function(c){ return c.dia && c.dia > hoje; }).reduce(function(t, c){ return t + (Number(c.valor) || 0); }, 0));
+    return r2((S.d.cfg.contas || []).filter(function(c){ return contaAtiva(c, m) && c.dia && c.dia > hoje; }).reduce(function(t, c){ return t + (Number(c.valor) || 0); }, 0));
+  }
+  /* Conta parcelada: vale do mês da 1ª parcela até o da última; depois sai sozinha da lista. */
+  function difMeses(a, b){ var x = a.split("-").map(Number), y = b.split("-").map(Number); return (x[0] - y[0]) * 12 + (x[1] - y[1]); }
+  function fimDaConta(c){ return c.parcelas && c.inicio ? shiftMes(c.inicio, c.parcelas - 1) : null; }
+  function contaAtiva(c, m){ var f = fimDaConta(c); return !f || (m >= c.inicio && m <= f); }
+  function limparContasTerminadas(){
+    var cur = mesHoje(), saiu = [];
+    S.d.cfg.contas = (S.d.cfg.contas || []).filter(function(c){
+      var f = fimDaConta(c);
+      if (f && f < cur){ saiu.push(c.nome); return false; }
+      return true;
+    });
+    if (saiu.length){
+      salvar();
+      toast(saiu.length === 1 ? "Acabaram as parcelas de " + saiu[0] + ". Ela saiu da lista de contas." : "Acabaram as parcelas de " + saiu.join(", ") + ". Elas saíram da lista de contas.");
+    }
   }
   function depoisDe(v, A){
     if (v.data > A.data) return true;
@@ -700,6 +717,7 @@
   /* ---------- tela principal ---------- */
   function render(){
     if (!S.d) return;
+    limparContasTerminadas();
     var nome = primeiroNome(S.d.perfil.nome);
     $("ola").textContent = nome ? "Olá, " + nome : "Meus gastos";
     $("btnOcultar").setAttribute("aria-pressed", String(S.ocultar));
@@ -989,12 +1007,32 @@
     var u = $("pUrl"); if (u) u.value = urlDigitada || p.url || "";
   }
 
+  function nomeMesAno(m){ return nomeMes(m) + (m.slice(0, 4) !== mesHoje().slice(0, 4) ? " de " + m.slice(0, 4) : ""); }
+  function infoConta(c){
+    var partes = [];
+    if (c.dia) partes.push("vence dia " + c.dia);
+    var f = fimDaConta(c), cur = mesHoje();
+    if (f){
+      var atual = difMeses(cur, c.inicio) + 1;
+      partes.push("parcela " + Math.min(Math.max(atual, 1), c.parcelas) + " de " + c.parcelas);
+      partes.push(f === cur ? "esta é a última" : "a última é em " + nomeMesAno(f));
+    } else partes.push("todo mês");
+    return partes.join(" · ");
+  }
+  function camposParcelas(){
+    if ($("cfParc")) return;
+    var acoes = $("contaForm").querySelector(".actions");
+    acoes.insertAdjacentHTML("beforebegin",
+      '<div class="field"><label for="cfParc">Em quantas vezes</label><input id="cfParc" inputmode="numeric" autocomplete="off" maxlength="3" placeholder="Todo mês"></div>' +
+      '<div class="field"><label for="cfParcAtual">Parcela deste mês</label><input id="cfParcAtual" inputmode="numeric" autocomplete="off" maxlength="3" placeholder="1"></div>' +
+      '<p class="small full">Se for parcelado, diga em quantas vezes e qual parcela é a deste mês. Depois da última parcela, a conta sai sozinha da lista. Se for todo mês, sem fim, deixe em branco.</p>');
+  }
   function renderContas(){
     var cs = S.d.cfg.contas || [];
     if (!cs.length){ $("contas").innerHTML = '<div class="empty">Nenhuma conta fixa ainda.</div>'; return; }
     $("contas").innerHTML = cs.map(function(c){
       var conf = S.confirmDel === "conta:" + c.id;
-      return '<div class="conta"><div><div style="font-weight:700">' + esc(c.nome) + '</div>' + (c.dia ? '<div class="when">vence dia ' + esc(c.dia) + '</div>' : "") + '</div>' +
+      return '<div class="conta"><div><div style="font-weight:700">' + esc(c.nome) + '</div><div class="when">' + esc(infoConta(c)) + '</div></div>' +
         '<span class="num" style="font-weight:700">' + esc(money(Number(c.valor) || 0)) + '</span>' +
         '<button type="button" class="del' + (conf ? " confirm" : "") + '" data-act="delConta" data-id="' + esc(c.id) + '">' + (conf ? "Confirmar" : "Tirar") + '</button></div>';
     }).join("");
@@ -1247,8 +1285,16 @@
     if (!n){ e.textContent = "Escreva o nome da conta."; return; }
     if (!(v > 0)){ e.textContent = "Digite o valor da conta."; return; }
     if (dia && !(Number(dia) >= 1 && Number(dia) <= 31)){ e.textContent = "O dia vai de 1 a 31."; return; }
-    S.d.cfg.contas.push({ id: uid("c"), nome: n.slice(0, 40), valor: v, dia: dia ? Number(dia) : null });
-    $("cfNome").value = ""; $("cfValor").value = ""; $("cfDia").value = "";
+    var pq = $("cfParc").value.trim(), pa = $("cfParcAtual").value.trim(), parcelas = null, inicio = null;
+    if (pq){
+      parcelas = Number(pq);
+      if (!(parcelas >= 1 && parcelas <= 120 && Math.floor(parcelas) === parcelas)){ e.textContent = "Em quantas vezes: um número de 1 a 120."; return; }
+      var atual = pa ? Number(pa) : 1;
+      if (!(atual >= 1 && atual <= parcelas && Math.floor(atual) === atual)){ e.textContent = "A parcela deste mês vai de 1 a " + parcelas + "."; return; }
+      inicio = shiftMes(mesHoje(), -(atual - 1));
+    } else if (pa){ e.textContent = "Diga também em quantas vezes foi parcelado."; return; }
+    S.d.cfg.contas.push({ id: uid("c"), nome: n.slice(0, 40), valor: v, dia: dia ? Number(dia) : null, parcelas: parcelas, inicio: inicio });
+    $("cfNome").value = ""; $("cfValor").value = ""; $("cfDia").value = ""; $("cfParc").value = ""; $("cfParcAtual").value = "";
     salvar(); render();
   });
   on("perfilForm", function(){
