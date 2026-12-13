@@ -1,7 +1,7 @@
 /* Meus Gastos — app (tela, cadastro, cofre, e-mail e contas). */
 (function(){
   "use strict";
-  var VERSAO = "1.1.0";
+  var VERSAO = "1.2.0";
   var L = window.LOGIC, C = window.Cofre;
   var TZ = "America/Sao_Paulo";
   var ENTRE = "Entre minhas contas", A_DEFINIR = "A definir";
@@ -1026,6 +1026,7 @@
       '<div class="field"><label for="cfParc">Em quantas vezes</label><input id="cfParc" inputmode="numeric" autocomplete="off" maxlength="3" placeholder="Todo mês"></div>' +
       '<div class="field"><label for="cfParcAtual">Parcela deste mês</label><input id="cfParcAtual" inputmode="numeric" autocomplete="off" maxlength="3" placeholder="1"></div>' +
       '<p class="small full">Se for parcelado, diga em quantas vezes e qual parcela é a deste mês. Depois da última parcela, a conta sai sozinha da lista. Se for todo mês, sem fim, deixe em branco.</p>');
+    acoes.insertAdjacentHTML("afterbegin", '<button type="button" class="btn" id="cfCancelar" data-act="cancelarConta" hidden>Cancelar</button>');
   }
   function renderContas(){
     var cs = S.d.cfg.contas || [];
@@ -1034,8 +1035,30 @@
       var conf = S.confirmDel === "conta:" + c.id;
       return '<div class="conta"><div><div style="font-weight:700">' + esc(c.nome) + '</div><div class="when">' + esc(infoConta(c)) + '</div></div>' +
         '<span class="num" style="font-weight:700">' + esc(money(Number(c.valor) || 0)) + '</span>' +
-        '<button type="button" class="del' + (conf ? " confirm" : "") + '" data-act="delConta" data-id="' + esc(c.id) + '">' + (conf ? "Confirmar" : "Tirar") + '</button></div>';
+        '<div style="display:flex;gap:14px;align-items:center"><button type="button" class="del" data-act="editConta" data-id="' + esc(c.id) + '">Editar</button>' +
+        '<button type="button" class="del' + (conf ? " confirm" : "") + '" data-act="delConta" data-id="' + esc(c.id) + '">' + (conf ? "Confirmar" : "Tirar") + '</button></div></div>';
     }).join("");
+  }
+  function limparFormConta(){
+    S.editConta = null;
+    ["cfNome","cfValor","cfDia","cfParc","cfParcAtual"].forEach(function(id){ $(id).value = ""; });
+    $("contaForm").querySelector("button[type=submit]").textContent = "Adicionar conta";
+    $("cfCancelar").hidden = true;
+  }
+  function editarConta(id){
+    var c = (S.d.cfg.contas || []).filter(function(x){ return x.id === id; })[0];
+    if (!c) return;
+    S.editConta = id; S.confirmDel = null;
+    $("cfNome").value = c.nome || "";
+    $("cfValor").value = (Number(c.valor) || 0).toFixed(2).replace(".", ",");
+    $("cfDia").value = c.dia || "";
+    $("cfParc").value = c.parcelas || "";
+    $("cfParcAtual").value = c.parcelas && c.inicio ? Math.min(Math.max(difMeses(mesHoje(), c.inicio) + 1, 1), c.parcelas) : "";
+    $("contaForm").querySelector("button[type=submit]").textContent = "Salvar alteração";
+    $("cfCancelar").hidden = false;
+    $("cfgErr").textContent = "";
+    renderContas();
+    $("contaForm").scrollIntoView({ behavior: "smooth", block: "center" });
   }
   function renderFora(){
     var f = S.d.cfg.catsFora || [];
@@ -1172,7 +1195,10 @@
       case "testarPonte": testarPonte(); break;
       case "desligarPonte": S.d.cfg.ponte.ativa = false; S.sync = { state: "off" }; salvar(); render(); break;
       case "novaChave": S.d.cfg.ponte.chave = gerarChave(); S.d.cfg.ponte.ativa = false; S.sync = { state: "off" }; $("emailBody").setAttribute("data-codigo", "0"); salvar(); render(); toast("Chave nova criada. Copie o código e faça uma nova implantação."); break;
+      case "editConta": editarConta(id); break;
+      case "cancelarConta": limparFormConta(); $("cfgErr").textContent = ""; break;
       case "delConta":
+        if (S.editConta === id) limparFormConta();
         if (S.confirmDel !== "conta:" + id){ S.confirmDel = "conta:" + id; renderContas(); break; }
         S.d.cfg.contas = S.d.cfg.contas.filter(function(c){ return c.id !== id; }); S.confirmDel = null; salvar(); render(); break;
       case "delRegra":
@@ -1293,9 +1319,13 @@
       if (!(atual >= 1 && atual <= parcelas && Math.floor(atual) === atual)){ e.textContent = "A parcela deste mês vai de 1 a " + parcelas + "."; return; }
       inicio = shiftMes(mesHoje(), -(atual - 1));
     } else if (pa){ e.textContent = "Diga também em quantas vezes foi parcelado."; return; }
-    S.d.cfg.contas.push({ id: uid("c"), nome: n.slice(0, 40), valor: v, dia: dia ? Number(dia) : null, parcelas: parcelas, inicio: inicio });
-    $("cfNome").value = ""; $("cfValor").value = ""; $("cfDia").value = ""; $("cfParc").value = ""; $("cfParcAtual").value = "";
-    salvar(); render();
+    var nova = { nome: n.slice(0, 40), valor: v, dia: dia ? Number(dia) : null, parcelas: parcelas, inicio: inicio };
+    var editando = S.editConta;
+    if (editando && S.d.cfg.contas.some(function(c){ return c.id === editando; })){
+      S.d.cfg.contas = S.d.cfg.contas.map(function(c){ return c.id === editando ? Object.assign({ id: c.id }, nova) : c; });
+    } else S.d.cfg.contas.push(Object.assign({ id: uid("c") }, nova));
+    limparFormConta();
+    salvar(); render(); toast(editando ? "Conta alterada." : "Conta adicionada.");
   });
   on("perfilForm", function(){
     var n = $("pNome").value.trim(), em = $("pEmail").value.trim(), e = $("perfilErr"); e.textContent = "";
