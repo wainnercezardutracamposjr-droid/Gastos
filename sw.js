@@ -1,5 +1,5 @@
 /* Guarda o app no aparelho para abrir rápido e sem internet. Não guarda nenhum dado seu. */
-var CACHE = "meus-gastos-v1.3.0";
+var CACHE = "meus-gastos-v1.4.0";
 var ARQUIVOS = ["./", "./index.html", "./app.css", "./logic.js", "./manifest.webmanifest", "./icon-192.png"];
 
 self.addEventListener("install", function(e){
